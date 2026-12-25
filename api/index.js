@@ -85,6 +85,43 @@ app.post('/api/patients', requireAuth, async (req, res) => {
   res.status(201).json(patient);
 });
 
+// Registration numbers are positive integers; anything else can't match a patient.
+const patientId = (req) => (/^[1-9]\d{0,8}$/.test(req.params.id) ? Number(req.params.id) : null);
+
+const NO_SUCH_PATIENT = { error: 'That patient isn’t in the register. It may have been removed.' };
+
+app.get('/api/patients/:id', requireAuth, async (req, res) => {
+  const id = patientId(req);
+  if (!id) return res.status(404).json(NO_SUCH_PATIENT);
+
+  const sql = db();
+  const [patient] = await sql`SELECT ${PATIENT_COLUMNS(sql)} FROM patients WHERE id = ${id}`;
+  if (!patient) return res.status(404).json(NO_SUCH_PATIENT);
+  res.json(patient);
+});
+
+app.put('/api/patients/:id', requireAuth, async (req, res) => {
+  const id = patientId(req);
+  if (!id) return res.status(404).json(NO_SUCH_PATIENT);
+
+  const { data, errors } = validatePatient(req.body);
+  if (errors) {
+    return res.status(400).json({ error: 'Some details need fixing.', fields: errors });
+  }
+
+  const sql = db();
+  const [patient] = await sql`
+    UPDATE patients
+    SET visit_date = ${data.visitDate}, patient_name = ${data.patientName}, gender = ${data.gender},
+        mobile = ${data.mobile}, address = ${data.address}, remarks = ${data.remarks},
+        updated_by = ${req.user.userId}, updated_at = now()
+    WHERE id = ${id}
+    RETURNING ${PATIENT_COLUMNS(sql)}
+  `;
+  if (!patient) return res.status(404).json(NO_SUCH_PATIENT);
+  res.json(patient);
+});
+
 app.get('/api/patients', requireAuth, async (req, res) => {
   const rawName = typeof req.query.name === 'string' ? req.query.name.trim().slice(0, 120) : '';
   // Treat % and _ as plain characters, not wildcards

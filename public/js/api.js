@@ -35,6 +35,8 @@
     },
 
     createPatient: (data) => request('POST', '/api/patients', data),
+    getPatient: (id) => request('GET', '/api/patients/' + id),
+    updatePatient: (id, data) => request('PUT', '/api/patients/' + id, data),
 
     /** filters: { name, from, to } — dates as YYYY-MM-DD */
     listPatients(filters = {}) {

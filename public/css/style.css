@@ -502,6 +502,15 @@ table.register { width: 100%; border-collapse: collapse; font-size: 14px; }
 .register .col-address { max-width: 220px; color: var(--ink-soft); }
 .register .col-remarks { max-width: 260px; color: var(--ink-soft); }
 
+.register .col-edit { white-space: nowrap; }
+.row-edit {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-s);
+  color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none;
+}
+.row-edit:hover { background: var(--surface); border-color: var(--scrub); color: var(--scrub); }
+
 .g-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
 
 .register mark { background: var(--band-soft); color: inherit; border-radius: 2px; padding: 0 1px; }
@@ -654,6 +663,7 @@ table.register { width: 100%; border-collapse: collapse; font-size: 14px; }
   .register .col-reg { grid-column: 2; grid-row: 2; text-align: right; font-size: 12px; }
   .register .col-gender { grid-column: 1; grid-row: 2; }
   .register .col-mobile, .register .col-address, .register .col-remarks { grid-column: 1 / -1; font-size: 13px; }
+  .register .col-edit { grid-column: 1 / -1; margin-top: 6px; }
   .register tbody tr:hover td { background: none; }
 }
 

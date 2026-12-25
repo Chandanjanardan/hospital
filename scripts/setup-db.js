@@ -34,6 +34,10 @@ await sql`
   )
 `;
 
+// Who last edited a record and when; both stay empty until the first edit.
+await sql`ALTER TABLE patients ADD COLUMN IF NOT EXISTS updated_by text REFERENCES staff_users (user_id)`;
+await sql`ALTER TABLE patients ADD COLUMN IF NOT EXISTS updated_at timestamptz`;
+
 await sql`CREATE INDEX IF NOT EXISTS patients_visit_date_idx ON patients (visit_date DESC, id DESC)`;
 
 const userId = (process.env.ADMIN_USER || 'admin').trim().toLowerCase();

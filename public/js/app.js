@@ -20,6 +20,9 @@
   ));
 
   let lastSavedId = null;
+  // Registration no. of the patient being edited; null while adding a new one
+  let editingId = null;
+  let editOriginal = null;
 
   /* ---------- Session ---------- */
 
@@ -42,14 +45,20 @@
   /* ---------- Views ---------- */
 
   function showView() {
+    // "#edit/12" opens the entry form filled with patient 12
+    const edit = /^#edit\/(\d+)$/.exec(location.hash);
     const view = location.hash === '#register' ? 'register' : 'new';
+    // Editing starts from the dashboard, so that stays the highlighted menu item
+    const navView = edit ? 'register' : view;
     document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== 'view-' + view; });
     document.querySelectorAll('.nav-item').forEach((a) => {
-      if (a.dataset.view === view) a.setAttribute('aria-current', 'page');
+      if (a.dataset.view === navView) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
-    document.title = (view === 'new' ? 'New patient' : 'Dashboard') + ' · CarePoint Front Desk';
+    const title = edit ? 'Edit patient' : view === 'new' ? 'New patient' : 'Dashboard';
+    document.title = title + ' · CarePoint Front Desk';
     if (view === 'register') loadRegister();
+    else if (edit) startEdit(Number(edit[1]));
     else startNewEntry(false);
     window.scrollTo(0, 0);
   }
@@ -83,11 +92,75 @@
     $('remarksCount').textContent = '0 / 500';
     fields.forEach((f) => setError(f, ''));
     try {
-      $('regNo').textContent = await Api.nextRegNo();
+      const next = await Api.nextRegNo();
+      // An edit may have opened while this was loading; its reg. no. stays
+      if (editingId === null) $('regNo').textContent = next;
     } catch (err) {
-      $('regNo').textContent = '—';
+      if (editingId === null) $('regNo').textContent = '—';
       if (err.status === 401) backToLogin();
     }
+  }
+
+  const NEW_LEDE = $('newLede').textContent;
+  const saveLabel = () => (editingId === null ? 'Save patient' : 'Save changes');
+
+  // Switches the form between adding a patient (id null) and editing one
+  function setMode(id) {
+    editingId = id;
+    editOriginal = null;
+    $('newTitle').textContent = id === null ? 'New patient' : 'Edit patient';
+    $('newLede').textContent = id === null
+      ? NEW_LEDE
+      : 'Correct the details and save. The registration number stays the same.';
+    $('saveBtn').textContent = saveLabel();
+    $('saveBtn').disabled = false;
+  }
+
+  function readForm() {
+    return {
+      visitDate: form.visitDate.value,
+      gender: (form.querySelector('input[name="gender"]:checked') || {}).value || '',
+      patientName: form.patientName.value.trim().replace(/\s+/g, ' '),
+      mobile: form.mobile.value.trim(),
+      address: form.address.value.trim(),
+      remarks: form.remarks.value.trim(),
+    };
+  }
+
+  async function startEdit(id) {
+    $('savedSlip').hidden = true;
+    form.hidden = false;
+    setMode(id);
+    form.reset();
+    form.visitDate.max = localISO();
+    fields.forEach((f) => setError(f, ''));
+    $('remarksCount').textContent = '0 / 500';
+    $('regNo').textContent = id;
+    // Nothing to save until the patient's details have arrived
+    $('saveBtn').disabled = true;
+
+    let p;
+    try {
+      p = await Api.getPatient(id);
+    } catch (err) {
+      if (editingId !== id) return;
+      handleError(err);
+      if (err.status !== 401) location.hash = '#register';
+      return;
+    }
+    if (editingId !== id) return; // moved on while loading
+
+    form.visitDate.value = p.visitDate;
+    form.patientName.value = p.patientName;
+    form.mobile.value = p.mobile;
+    form.address.value = p.address;
+    form.remarks.value = p.remarks;
+    const radio = form.querySelector(`input[name="gender"][value="${p.gender}"]`);
+    if (radio) radio.checked = true;
+    $('remarksCount').textContent = p.remarks.length + ' / 500';
+    editOriginal = readForm();
+    $('saveBtn').disabled = false;
+    form.patientName.focus();
   }
 
   /* After a save the form is swapped for a confirmation slip, so it's obvious
@@ -110,6 +183,7 @@
   async function startNewEntry(focus = true) {
     $('savedSlip').hidden = true;
     form.hidden = false;
+    setMode(null);
     await resetForm();
     if (focus) form.patientName.focus();
   }
@@ -148,11 +222,21 @@
   });
 
   function isDirty() {
+    if (editingId !== null) {
+      if (!editOriginal) return false;
+      const now = readForm();
+      return Object.keys(now).some((f) => now[f] !== editOriginal[f]);
+    }
     return ['patientName', 'mobile', 'address', 'remarks'].some((f) => form[f].value.trim())
       || Boolean(form.querySelector('input[name="gender"]:checked'));
   }
 
   $('cancelBtn').addEventListener('click', () => {
+    if (editingId !== null) {
+      if (isDirty() && !confirm('Discard your changes? The patient’s details will stay as they were.')) return;
+      location.hash = '#register';
+      return;
+    }
     if (isDirty() && !confirm('Discard this entry? The details you typed will be cleared.')) return;
     resetForm();
     form.patientName.focus();
@@ -160,14 +244,7 @@
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const data = {
-      visitDate: form.visitDate.value,
-      gender: (form.querySelector('input[name="gender"]:checked') || {}).value || '',
-      patientName: form.patientName.value.trim().replace(/\s+/g, ' '),
-      mobile: form.mobile.value.trim(),
-      address: form.address.value.trim(),
-      remarks: form.remarks.value.trim(),
-    };
+    const data = readForm();
 
     const errors = validate(data);
     fields.forEach((f) => setError(f, errors[f] || ''));
@@ -180,7 +257,16 @@
     const btn = $('saveBtn');
     btn.disabled = true;
     btn.textContent = 'Saving…';
+    const id = editingId;
     try {
+      if (id !== null) {
+        const saved = await Api.updatePatient(id, data);
+        lastSavedId = saved.id;
+        toast(`Changes to ${saved.patientName} (reg. no. ${saved.id}) saved`, 'success');
+        // Back to the dashboard, where the edited row is highlighted
+        location.hash = '#register';
+        return;
+      }
       const saved = await Api.createPatient(data);
       lastSavedId = saved.id;
       showSavedSlip(saved);
@@ -194,7 +280,7 @@
       handleError(err);
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Save patient';
+      btn.textContent = saveLabel();
     }
   });
 
@@ -321,6 +407,8 @@
         <td class="col-mobile">+91 ${escapeHtml(p.mobile.slice(0, 5))} ${escapeHtml(p.mobile.slice(5))}</td>
         <td class="col-address">${escapeHtml(p.address)}</td>
         <td class="col-remarks">${p.remarks ? escapeHtml(p.remarks) : '<span style="color:var(--ink-faint)">None</span>'}</td>
+        <td class="col-edit"><a class="row-edit" href="#edit/${p.id}" aria-label="Edit ${escapeHtml(p.patientName)}, registration no. ${p.id}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Edit</a></td>
       </tr>`).join('');
 
     $('empty').hidden = list.length > 0;
