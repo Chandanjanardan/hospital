@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { db } from '../lib/db.js';
 import { startSession, endSession, requireAuth } from '../lib/auth.js';
 import { validatePatient, isIsoDate } from '../lib/validate.js';
+import { patientsWorkbook } from '../lib/export.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -85,6 +86,39 @@ app.post('/api/patients', requireAuth, async (req, res) => {
   res.status(201).json(patient);
 });
 
+/** The dashboard's name and date filters, cleaned up from the query string. */
+function patientFilters(query) {
+  const rawName = typeof query.name === 'string' ? query.name.trim().slice(0, 120) : '';
+  // Treat % and _ as plain characters, not wildcards
+  const name = rawName ? '%' + rawName.replace(/[\\%_]/g, '\\$&') + '%' : null;
+  let from = isIsoDate(query.from) ? query.from : null;
+  let to = isIsoDate(query.to) ? query.to : null;
+  if (from && to && from > to) [from, to] = [to, from];
+  return { name, from, to };
+}
+
+// The same patients the dashboard shows for these filters, without its row limit
+app.get('/api/patients/export.xlsx', requireAuth, async (req, res) => {
+  const { name, from, to } = patientFilters(req.query);
+
+  const sql = db();
+  const rows = await sql`
+    SELECT ${PATIENT_COLUMNS(sql)}
+    FROM patients
+    WHERE (${name}::text IS NULL OR patient_name ILIKE ${name})
+      AND (${from}::date IS NULL OR visit_date >= ${from}::date)
+      AND (${to}::date IS NULL OR visit_date <= ${to}::date)
+    ORDER BY visit_date DESC, id DESC
+  `;
+
+  const file = await patientsWorkbook(rows);
+  res.set({
+    'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'Content-Disposition': 'attachment; filename="patients.xlsx"',
+  });
+  res.send(file);
+});
+
 // Registration numbers are positive integers; anything else can't match a patient.
 const patientId = (req) => (/^[1-9]\d{0,8}$/.test(req.params.id) ? Number(req.params.id) : null);
 
@@ -123,12 +157,7 @@ app.put('/api/patients/:id', requireAuth, async (req, res) => {
 });
 
 app.get('/api/patients', requireAuth, async (req, res) => {
-  const rawName = typeof req.query.name === 'string' ? req.query.name.trim().slice(0, 120) : '';
-  // Treat % and _ as plain characters, not wildcards
-  const name = rawName ? '%' + rawName.replace(/[\\%_]/g, '\\$&') + '%' : null;
-  let from = isIsoDate(req.query.from) ? req.query.from : null;
-  let to = isIsoDate(req.query.to) ? req.query.to : null;
-  if (from && to && from > to) [from, to] = [to, from];
+  const { name, from, to } = patientFilters(req.query);
 
   const sql = db();
   const rows = await sql`

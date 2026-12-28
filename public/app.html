@@ -135,7 +135,13 @@
             <h1 id="regTitle">Patient dashboard</h1>
             <p id="todaySummary">&nbsp;</p>
           </div>
-          <a class="btn btn-primary" href="#new">New patient</a>
+          <div class="page-actions">
+            <button type="button" class="btn btn-quiet" id="downloadBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>
+              <span id="downloadLabel">Download Excel</span>
+            </button>
+            <a class="btn btn-primary" href="#new">New patient</a>
+          </div>
         </header>
 
         <dl class="tally" aria-live="polite">

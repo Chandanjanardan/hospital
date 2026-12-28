@@ -361,11 +361,38 @@
 
   const genderColor = { Male: 'var(--scrub)', Female: 'var(--band)', Other: 'var(--ink-faint)' };
 
-  async function loadRegister() {
+  function currentFilters() {
     const filters = { name: fName.value, from: fFrom.value, to: fTo.value };
     if (filters.from && filters.to && filters.from > filters.to) {
       [filters.from, filters.to] = [filters.to, filters.from];
     }
+    return filters;
+  }
+
+  // Downloads the patients the table is showing (same filters) as an Excel file
+  $('downloadBtn').addEventListener('click', async () => {
+    const btn = $('downloadBtn');
+    btn.disabled = true;
+    $('downloadLabel').textContent = 'Preparing…';
+    try {
+      const blob = await Api.exportPatients(currentFilters());
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `patients-${localISO()}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch (err) {
+      handleError(err);
+    } finally {
+      btn.disabled = false;
+      $('downloadLabel').textContent = 'Download Excel';
+    }
+  });
+
+  async function loadRegister() {
+    const filters = currentFilters();
 
     let list, todayList;
     try {
@@ -412,6 +439,7 @@
       </tr>`).join('');
 
     $('empty').hidden = list.length > 0;
+    $('downloadBtn').hidden = list.length === 0;
     document.querySelector('.register').hidden = list.length === 0;
     lastSavedId = null;
   }

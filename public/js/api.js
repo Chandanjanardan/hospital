@@ -24,6 +24,15 @@
     return data;
   }
 
+  function queryString(filters = {}) {
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value && String(value).trim()) params.set(key, String(value).trim());
+    });
+    const qs = params.toString();
+    return qs ? '?' + qs : '';
+  }
+
   window.Api = {
     login: (userId, password) => request('POST', '/api/login', { userId, password }),
     logout: () => request('POST', '/api/logout'),
@@ -39,13 +48,23 @@
     updatePatient: (id, data) => request('PUT', '/api/patients/' + id, data),
 
     /** filters: { name, from, to } — dates as YYYY-MM-DD */
-    listPatients(filters = {}) {
-      const params = new URLSearchParams();
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value && String(value).trim()) params.set(key, String(value).trim());
-      });
-      const qs = params.toString();
-      return request('GET', '/api/patients' + (qs ? '?' + qs : ''));
+    listPatients: (filters) => request('GET', '/api/patients' + queryString(filters)),
+
+    /** The patients matching the filters as an Excel file; resolves to a Blob. */
+    async exportPatients(filters) {
+      let res;
+      try {
+        res = await fetch('/api/patients/export.xlsx' + queryString(filters), { credentials: 'same-origin' });
+      } catch {
+        throw new Error('Can’t reach the server. Check your internet connection and try again.');
+      }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const err = new Error(data.error || 'The Excel file couldn’t be prepared. Try again in a moment.');
+        err.status = res.status;
+        throw err;
+      }
+      return res.blob();
     },
   };
 })();

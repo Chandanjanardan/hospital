@@ -337,6 +337,10 @@ textarea.input { height: auto; min-height: 88px; padding: 10px 12px; resize: ver
 .page-head h1 { font-size: 34px; }
 .page-head p { margin: 6px 0 0; color: var(--ink-soft); }
 
+.page-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn-quiet[disabled] { opacity: 0.55; cursor: progress; }
+.btn[hidden] { display: none; }
+
 .view[hidden] { display: none; }
 
 /* The entry form is a single column of fields, so centre it (heading included)
