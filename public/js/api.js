@@ -47,6 +47,13 @@
     getPatient: (id) => request('GET', '/api/patients/' + id),
     updatePatient: (id, data) => request('PUT', '/api/patients/' + id, data),
 
+    /** Patients already registered with this 10-digit mobile number */
+    lookupMobile: (mobile) => request('GET', '/api/patients/lookup?mobile=' + encodeURIComponent(mobile)),
+
+    /** visit: { visitDate, notes } */
+    addVisit: (patientId, visit) => request('POST', '/api/patients/' + patientId + '/visits', visit),
+    updateVisit: (id, visit) => request('PUT', '/api/visits/' + id, visit),
+
     /** filters: { name, from, to } — dates as YYYY-MM-DD */
     listPatients: (filters) => request('GET', '/api/patients' + queryString(filters)),
 

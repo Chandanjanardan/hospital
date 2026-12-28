@@ -40,6 +40,33 @@ await sql`ALTER TABLE patients ADD COLUMN IF NOT EXISTS updated_at timestamptz`;
 
 await sql`CREATE INDEX IF NOT EXISTS patients_visit_date_idx ON patients (visit_date DESC, id DESC)`;
 
+// A patient has one record and any number of visits. patients.visit_date keeps
+// the date they were first registered; the visits table is what the app reads.
+await sql`
+  CREATE TABLE IF NOT EXISTS visits (
+    id         serial PRIMARY KEY,
+    patient_id integer NOT NULL REFERENCES patients (id),
+    visit_date date NOT NULL,
+    notes      text NOT NULL DEFAULT '' CHECK (length(notes) <= 2000),
+    created_by text NOT NULL REFERENCES staff_users (user_id),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_by text REFERENCES staff_users (user_id),
+    updated_at timestamptz
+  )
+`;
+await sql`CREATE INDEX IF NOT EXISTS visits_patient_idx ON visits (patient_id, visit_date DESC, id DESC)`;
+await sql`CREATE INDEX IF NOT EXISTS visits_date_idx ON visits (visit_date)`;
+
+// Patients registered before visits existed get their registration as a first visit
+const backfilled = await sql`
+  INSERT INTO visits (patient_id, visit_date, created_by, created_at)
+  SELECT p.id, p.visit_date, p.created_by, p.created_at
+  FROM patients p
+  WHERE NOT EXISTS (SELECT 1 FROM visits v WHERE v.patient_id = p.id)
+  RETURNING id
+`;
+if (backfilled.length) console.log(`Added a first visit for ${backfilled.length} existing patient(s).`);
+
 const userId = (process.env.ADMIN_USER || 'admin').trim().toLowerCase();
 const password = process.env.ADMIN_PASSWORD;
 const name = process.env.ADMIN_NAME || 'Front Desk';

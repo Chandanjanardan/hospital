@@ -56,7 +56,7 @@
           </div>
 
           <div class="intake-body">
-            <div class="field">
+            <div class="field" id="visitDate-field">
               <label for="visitDate">Date</label>
               <input class="input" type="date" id="visitDate" name="visitDate" required>
               <span class="field-error" id="visitDate-error"></span>
@@ -85,6 +85,7 @@
                 <input class="input" id="mobile" name="mobile" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="10-digit number" required>
               </div>
               <span class="field-error" id="mobile-error"></span>
+              <div class="field-note" id="mobileMatch" hidden></div>
             </div>
 
             <div class="field span-2">
@@ -184,7 +185,7 @@
 
         <div class="result-line">
           <span id="resultCount"></span>
-          <span>Newest first</span>
+          <span>Latest visit first. Click a patient to open their history.</span>
         </div>
 
         <div class="table-wrap">
@@ -192,12 +193,13 @@
             <thead>
               <tr>
                 <th scope="col">Reg. no.</th>
-                <th scope="col">Date</th>
+                <th scope="col">Last visit</th>
                 <th scope="col">Patient</th>
                 <th scope="col">Gender</th>
                 <th scope="col">Mobile</th>
                 <th scope="col">Address</th>
                 <th scope="col">Remarks</th>
+                <th scope="col">Visits</th>
                 <th scope="col">Edit</th>
               </tr>
             </thead>
@@ -209,6 +211,39 @@
             <button type="button" class="btn btn-quiet" id="emptyClear">Clear filters</button>
           </div>
         </div>
+      </section>
+
+      <!-- Patient history -->
+      <section class="view" id="view-patient" aria-labelledby="ptName" hidden>
+        <a class="back-link" href="#register">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          Back to dashboard
+        </a>
+        <header class="page-head">
+          <div>
+            <h1 id="ptName" tabindex="-1">&nbsp;</h1>
+            <p id="ptMeta">&nbsp;</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn btn-quiet" id="ptEdit" href="#register">Edit details</a>
+            <button type="button" class="btn btn-primary" id="addVisitBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Add visit
+            </button>
+          </div>
+        </header>
+
+        <dl class="pt-details">
+          <div><dt>Mobile</dt><dd id="ptMobile"></dd></div>
+          <div><dt>Address</dt><dd id="ptAddress"></dd></div>
+          <div><dt>Remarks</dt><dd id="ptRemarks"></dd></div>
+        </dl>
+
+        <div class="result-line">
+          <h2 class="section-title">Visit history</h2>
+          <span id="visitCount"></span>
+        </div>
+        <div class="visit-list" id="visitList"></div>
       </section>
     </main>
   </div>

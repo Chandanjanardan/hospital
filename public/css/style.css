@@ -91,6 +91,16 @@ textarea.input { height: auto; min-height: 88px; padding: 10px 12px; resize: ver
 .field.has-error .input { border-color: var(--danger); }
 .field-error { font-size: 13px; color: var(--danger); min-height: 0; }
 .field-error:empty { display: none; }
+.field[hidden] { display: none; }
+
+.field-note {
+  padding: 10px 12px;
+  background: var(--band-soft);
+  border-radius: var(--radius-s);
+  font-size: 13px;
+}
+.field-note ul { margin: 6px 0 0; padding-left: 18px; }
+.field-note a { color: var(--scrub-deep); font-weight: 600; text-underline-offset: 3px; }
 
 .input-prefix { display: flex; }
 .input-prefix span {
@@ -519,6 +529,11 @@ table.register { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 .register mark { background: var(--band-soft); color: inherit; border-radius: 2px; padding: 0 1px; }
 
+.register tbody tr { cursor: pointer; }
+.register .col-visits { white-space: nowrap; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.name-link { color: inherit; text-decoration: none; }
+.name-link:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+
 .row-new td { animation: flash 2.4s ease-out; }
 @keyframes flash { from { background: var(--band-soft); } to { background: transparent; } }
 
@@ -616,6 +631,57 @@ table.register { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 .saved-actions { display: flex; justify-content: center; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
 
+/* ---------- Patient history ---------- */
+
+#view-patient { max-width: 900px; margin: 0 auto; }
+
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-bottom: 16px;
+  color: var(--ink-soft); font-size: 14px; font-weight: 600; text-decoration: none;
+}
+.back-link:hover { color: var(--scrub); }
+
+#ptName { outline: none; }
+
+.pt-details {
+  display: grid; grid-template-columns: 1fr 1.6fr 1.6fr;
+  margin: 0 0 32px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+.pt-details div { padding: 16px 20px; border-left: 1px solid var(--line); min-width: 0; }
+.pt-details div:first-child { border-left: 0; }
+.pt-details dt { font-size: 12px; color: var(--ink-faint); }
+.pt-details dd { margin: 2px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
+
+.section-title { font-size: 20px; color: var(--ink); }
+
+.visit-list { display: grid; gap: 12px; }
+
+.visit {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--scrub);
+  border-radius: var(--radius-m);
+  padding: 18px 20px;
+}
+.visit-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.visit h3 { font-size: 17px; }
+.visit-notes { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.visit-notes.is-empty { color: var(--ink-faint); }
+.visit-meta { margin: 12px 0 0; font-size: 12px; color: var(--ink-faint); }
+button.row-edit { background: none; cursor: pointer; }
+
+.visit-form { border-left-color: var(--band); display: grid; gap: 16px; }
+.visit-form .field-date { max-width: 220px; }
+.visit-form textarea.input { min-height: 132px; }
+.visit-actions { display: flex; justify-content: flex-end; gap: 12px; }
+
+.visit-new { animation: flash 2.4s ease-out; }
+.visit-none { padding: 40px 24px; text-align: center; color: var(--ink-soft); background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--radius-m); }
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1100px) {
@@ -667,7 +733,12 @@ table.register { width: 100%; border-collapse: collapse; font-size: 14px; }
   .register .col-reg { grid-column: 2; grid-row: 2; text-align: right; font-size: 12px; }
   .register .col-gender { grid-column: 1; grid-row: 2; }
   .register .col-mobile, .register .col-address, .register .col-remarks { grid-column: 1 / -1; font-size: 13px; }
+  .register .col-visits { grid-column: 1 / -1; font-size: 13px; }
   .register .col-edit { grid-column: 1 / -1; margin-top: 6px; }
+  .pt-details { grid-template-columns: 1fr; }
+  .pt-details div { border-left: 0; border-top: 1px solid var(--line); }
+  .pt-details div:first-child { border-top: 0; }
+  .visit-actions .btn { flex: 1; }
   .register tbody tr:hover td { background: none; }
 }
 
